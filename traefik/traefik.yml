@@ -1,0 +1,41 @@
+# Traefik Static Configuration
+
+# API and Dashboard
+api:
+  dashboard: false  # Set to true if you want the dashboard (add auth!)
+
+# Entry Points
+entryPoints:
+  web:
+    address: ":80"
+  websecure:
+    address: ":443"
+    http:
+      tls:
+        certResolver: letsencrypt
+  ssh:
+    address: ":22"
+
+# Certificate Resolvers (Let's Encrypt)
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      email: "${ACME_EMAIL}"
+      storage: /acme.json
+      httpChallenge:
+        entryPoint: web
+
+# Docker Provider
+providers:
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    exposedByDefault: false
+    network: proxy
+
+# Logging
+log:
+  level: INFO
+
+# Access Logs (optional - uncomment to enable)
+# accessLog:
+#   filePath: "/var/log/traefik/access.log"

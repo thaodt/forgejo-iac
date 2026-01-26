@@ -1,0 +1,112 @@
+services:
+  # ===========================================
+  # Traefik - Reverse Proxy with Auto HTTPS
+  # ===========================================
+  traefik:
+    image: traefik:v3.2
+    container_name: traefik
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "80:80"
+      - "443:443"
+      - "${SSH_PORT:-22}:22"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/acme.json:/acme.json
+    networks:
+      - proxy
+    environment:
+      - TZ=${TZ:-UTC}
+
+  # ===========================================
+  # PostgreSQL - Database
+  # ===========================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: forgejo-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - forgejo-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===========================================
+  # Forgejo - Git Server
+  # ===========================================
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:9
+    container_name: forgejo
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - USER_UID=${USER_UID:-1000}
+      - USER_GID=${USER_GID:-1000}
+      - FORGEJO__database__DB_TYPE=postgres
+      - FORGEJO__database__HOST=postgres:5432
+      - FORGEJO__database__NAME=${POSTGRES_DB}
+      - FORGEJO__database__USER=${POSTGRES_USER}
+      - FORGEJO__database__PASSWD=${POSTGRES_PASSWORD}
+      - FORGEJO__server__DOMAIN=${DOMAIN}
+      - FORGEJO__server__SSH_DOMAIN=${DOMAIN}
+      - FORGEJO__server__ROOT_URL=https://${DOMAIN}/
+      - FORGEJO__server__SSH_PORT=${SSH_PORT:-22}
+      - FORGEJO__server__SSH_LISTEN_PORT=22
+      - FORGEJO__security__SECRET_KEY=${FORGEJO_SECRET_KEY}
+      - FORGEJO__security__INSTALL_LOCK=false
+      - FORGEJO__service__DISABLE_REGISTRATION=false
+    volumes:
+      - forgejo_data:/data
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - proxy
+      - forgejo-internal
+    labels:
+      # Traefik HTTP routing
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+
+      # Web UI - HTTPS
+      - "traefik.http.routers.forgejo.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.forgejo.entrypoints=websecure"
+      - "traefik.http.routers.forgejo.tls=true"
+      - "traefik.http.routers.forgejo.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.forgejo.service=forgejo-web"
+      - "traefik.http.services.forgejo-web.loadbalancer.server.port=3000"
+
+      # HTTP to HTTPS redirect
+      - "traefik.http.routers.forgejo-http.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.forgejo-http.entrypoints=web"
+      - "traefik.http.routers.forgejo-http.middlewares=https-redirect"
+      - "traefik.http.middlewares.https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.https-redirect.redirectscheme.permanent=true"
+
+      # SSH routing through Traefik TCP
+      - "traefik.tcp.routers.forgejo-ssh.rule=HostSNI(`*`)"
+      - "traefik.tcp.routers.forgejo-ssh.entrypoints=ssh"
+      - "traefik.tcp.routers.forgejo-ssh.service=forgejo-ssh"
+      - "traefik.tcp.services.forgejo-ssh.loadbalancer.server.port=22"
+
+networks:
+  proxy:
+    name: proxy
+  forgejo-internal:
+    name: forgejo-internal
+
+volumes:
+  postgres_data:
+  forgejo_data:

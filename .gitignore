@@ -1,0 +1,22 @@
+# Environment files with secrets
+.env
+
+# SSL certificates
+traefik/acme.json
+
+# Backups (can be large)
+backups/
+
+# Docker volumes (if stored locally)
+data/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
