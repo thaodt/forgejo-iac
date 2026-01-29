@@ -1,48 +1,52 @@
 # Self-Hosted Git Server (Forgejo)
 
-Infrastructure as Code for deploying Forgejo with Traefik and PostgreSQL on a Hetzner server.
+Minimal setup Infrastructure as Code for deploying Forgejo with Traefik and PostgreSQL on a Hetzner server.
 
 ## Prerequisites
 
 - A Hetzner dedicated server with Ubuntu/Debian
-- A domain name (configured for git.yourdomain.com)
-- SSH access to your server
+- A domain name (configured for git.mydomain.com)
+- SSH access to the server
 
 ## Quick Start
 
-1. Clone this repo to your server:
+1. Clone this repo to the server:
+
    ```bash
    git clone <this-repo> ~/self-hosted-git
    cd ~/self-hosted-git
    ```
 
 2. Copy and edit the environment file:
+
    ```bash
    cp .env.example .env
-   nano .env  # Edit with your values
+   nano .env  # Edit with the values
    ```
 
 3. Run the setup script:
+
    ```bash
    chmod +x setup.sh
    ./setup.sh
    ```
 
-4. Access Forgejo at `https://git.yourdomain.com`
+4. Access Forgejo at `https://git.mydomain.com`
 
 ## DNS Setup
 
-Add an A record pointing to your server IP:
-```
+Add an A record pointing to the server IP:
+
+```text
 Type: A
 Name: git
-Value: YOUR_SERVER_IP
+Value: the_SERVER_IP
 TTL: 3600
 ```
 
 ## Directory Structure
 
-```
+```bash
 .
 ├── docker-compose.yml    # Main compose file
 ├── .env.example          # Environment template
@@ -63,6 +67,7 @@ TTL: 3600
 ## Backup
 
 Run the backup script:
+
 ```bash
 ./scripts/backup.sh
 ```

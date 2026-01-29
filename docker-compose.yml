@@ -1,9 +1,7 @@
 services:
-  # ===========================================
   # Traefik - Reverse Proxy with Auto HTTPS
-  # ===========================================
   traefik:
-    image: traefik:v3.2
+    image: traefik:v2.11
     container_name: traefik
     restart: unless-stopped
     security_opt:
@@ -20,10 +18,8 @@ services:
       - proxy
     environment:
       - TZ=${TZ:-UTC}
+      - DOCKER_API_VERSION=1.44
 
-  # ===========================================
-  # PostgreSQL - Database
-  # ===========================================
   postgres:
     image: postgres:16-alpine
     container_name: forgejo-db
@@ -42,9 +38,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # ===========================================
   # Forgejo - Git Server
-  # ===========================================
   forgejo:
     image: codeberg.org/forgejo/forgejo:9
     container_name: forgejo
@@ -66,7 +60,7 @@ services:
       - FORGEJO__server__SSH_PORT=${SSH_PORT:-22}
       - FORGEJO__server__SSH_LISTEN_PORT=22
       - FORGEJO__security__SECRET_KEY=${FORGEJO_SECRET_KEY}
-      - FORGEJO__security__INSTALL_LOCK=false
+      - FORGEJO__security__INSTALL_LOCK=true
       - FORGEJO__service__DISABLE_REGISTRATION=false
     volumes:
       - forgejo_data:/data
