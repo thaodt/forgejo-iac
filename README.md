@@ -98,6 +98,20 @@ docker compose logs -f forgejo
 
 If you want a smaller jump first, set `FORGEJO_VERSION=11.0` instead. Forgejo 11.x is the previous LTS line and is supported until 2026-07-16, but new deployments should prefer `15.0`.
 
+## Performance Tuning
+
+The Forgejo service enables two low-risk optimizations by default:
+
+- `FORGEJO__cache__ADAPTER=twoqueue`: uses a bounded LRU-style cache so frequently used objects stay hot without allowing unbounded memory growth.
+- `FORGEJO__server__ENABLE_GZIP=true`: compresses runtime-generated HTTP responses.
+
+After applying changes, restart Forgejo and refresh the target page a few times before comparing footer timings:
+
+```bash
+docker compose up -d forgejo
+docker compose logs -f forgejo
+```
+
 ## Useful Commands
 
 ```bash
