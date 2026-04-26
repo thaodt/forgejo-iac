@@ -34,6 +34,18 @@ if [ -f .env ]; then
     source .env
 fi
 
+FORGEJO_CONTAINER_ID=$(docker compose ps -q forgejo)
+if [ -z "$FORGEJO_CONTAINER_ID" ]; then
+    echo "Error: Forgejo container is not running. Start the stack once with: docker compose up -d"
+    exit 1
+fi
+
+FORGEJO_DATA_VOLUME=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' "$FORGEJO_CONTAINER_ID")
+if [ -z "$FORGEJO_DATA_VOLUME" ]; then
+    echo "Error: Could not find the Docker volume mounted at /data in the Forgejo container."
+    exit 1
+fi
+
 echo "WARNING: This will overwrite current data!"
 read -p "Are you sure you want to restore from ${BACKUP_PREFIX}? (yes/no): " confirm
 
@@ -55,7 +67,7 @@ docker compose exec -T postgres psql -U "${POSTGRES_USER:-forgejo}" "${POSTGRES_
 # Restore Forgejo data volume
 echo "Restoring Forgejo data..."
 docker run --rm \
-    -v self-hosted-git_forgejo_data:/data \
+    -v "${FORGEJO_DATA_VOLUME}":/data \
     -v "$(pwd)/${BACKUP_DIR}":/backup \
     alpine sh -c "rm -rf /data/* && tar xzf /backup/${BACKUP_PREFIX}_data.tar.gz -C /data"
 

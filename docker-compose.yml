@@ -40,7 +40,7 @@ services:
 
   # Forgejo - Git Server
   forgejo:
-    image: codeberg.org/forgejo/forgejo:9
+    image: codeberg.org/forgejo/forgejo:${FORGEJO_VERSION:-15.0}
     container_name: forgejo
     restart: unless-stopped
     depends_on:
@@ -61,7 +61,9 @@ services:
       - FORGEJO__server__SSH_LISTEN_PORT=22
       - FORGEJO__security__SECRET_KEY=${FORGEJO_SECRET_KEY}
       - FORGEJO__security__INSTALL_LOCK=true
-      - FORGEJO__service__DISABLE_REGISTRATION=false
+      - FORGEJO__service__DISABLE_REGISTRATION=true
+      # Compatibility for releases still honoring GITEA-prefixed env vars
+      - GITEA__service__DISABLE_REGISTRATION=true
     volumes:
       - forgejo_data:/data
       - /etc/timezone:/etc/timezone:ro
